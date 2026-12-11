@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ตรวจสอบผลการเรียน</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<main>
+  <h1>🎓 ตรวจสอบผลการเรียน</h1>
+  <p class="sub">กรอกชื่อและคะแนน (0–100) เพื่อดูเกรดและผล ผ่าน / ไม่ผ่าน</p>
+
+  <form method="post" enctype="multipart/form-data" class="card">
+    <label for="data">รายชื่อและคะแนน (บรรทัดละ 1 คน รูปแบบ <code>ชื่อ,คะแนน</code>)</label>
+    <textarea id="data" name="data" rows="7"
+      placeholder="สมชาย ใจดี,85&#10;สมหญิง รักเรียน,72.5">{{ data }}</textarea>
+
+    <div class="row">
+      <div>
+        <label for="file">หรืออัปโหลดไฟล์ CSV</label>
+        <input type="file" id="file" name="file" accept=".csv,.txt">
+      </div>
+      <div>
+        <label for="pass_score">เกณฑ์ผ่าน (คะแนน)</label>
+        <input type="number" id="pass_score" name="pass_score" min="0" max="100"
+               step="0.5" value="{{ '%g' % pass_score }}">
+      </div>
+    </div>
+
+    <div class="actions">
+      <button type="submit">ตรวจผล</button>
+      <button type="button" class="ghost" id="sample-btn">ใส่ข้อมูลตัวอย่าง</button>
+    </div>
+  </form>
+
+  {% for e in errors %}<p class="error">⚠ {{ e }}</p>{% endfor %}
+
+  {% if results %}
+  <section class="card">
+    <div class="stats">
+      <div><b>{{ summary.total }}</b><span>ทั้งหมด</span></div>
+      <div class="ok"><b>{{ summary.passed }}</b><span>ผ่าน</span></div>
+      <div class="bad"><b>{{ summary.failed }}</b><span>ไม่ผ่าน</span></div>
+      <div><b>{{ '%.2f' % summary.average }}</b><span>คะแนนเฉลี่ย</span></div>
+      <div><b>{{ '%.0f' % summary.pass_rate }}%</b><span>อัตราผ่าน</span></div>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>#</th><th>ชื่อ</th><th>คะแนน</th><th>เกรด</th><th>ผล</th></tr></thead>
+        <tbody>
+        {% for r in results %}
+          <tr>
+            <td>{{ loop.index }}</td>
+            <td>{{ r.name }}</td>
+            <td>{{ '%.2f' % r.score }}</td>
+            <td>{{ r.grade }}</td>
+            <td><span class="badge {{ 'ok' if r.passed else 'bad' }}">{{ r.status }}</span></td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <form method="post" action="{{ url_for('download') }}">
+      <input type="hidden" name="data" value="{{ data }}">
+      <input type="hidden" name="pass_score" value="{{ pass_score }}">
+      <button type="submit" class="ghost">⬇ ดาวน์โหลดผลเป็น CSV</button>
+    </form>
+  </section>
+  {% endif %}
+</main>
+
+<script>
+  document.getElementById('sample-btn').addEventListener('click', function () {
+    document.getElementById('data').value = {{ sample|tojson }};
+  });
+</script>
+</body>
+</html>
